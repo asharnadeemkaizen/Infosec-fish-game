@@ -11,12 +11,10 @@ interface HomeScreenProps {
   best: BestScore | null;
   /** Primary action: the briefing with Finn, then the round. */
   onPlay: () => void;
-  /** For returning players: skip the briefing. */
-  onQuickStart: () => void;
 }
 
 /** The title screen: an animated sea, the logo, Finn and one big Play button. */
-export function HomeScreen({ best, onPlay, onQuickStart }: HomeScreenProps) {
+export function HomeScreen({ best, onPlay }: HomeScreenProps) {
   const rootRef = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -138,9 +136,6 @@ export function HomeScreen({ best, onPlay, onQuickStart }: HomeScreenProps) {
           <p className={styles.hint}>
             or press <kbd>Enter</kbd>
           </p>
-          <Button variant="ghost" onClick={onQuickStart}>
-            Skip the briefing and dive in
-          </Button>
         </div>
 
         {best && (

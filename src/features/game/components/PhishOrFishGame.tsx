@@ -48,9 +48,7 @@ export default function PhishOrFishGame() {
   const renderScreen = () => {
     switch (screen) {
       case 'home':
-        return (
-          <HomeScreen best={best} onPlay={actions.openTutorial} onQuickStart={actions.start} />
-        );
+        return <HomeScreen best={best} onPlay={actions.openTutorial} />;
       case 'tutorial':
         return <TutorialScreen onFinish={actions.start} onHome={actions.goHome} />;
       case 'play':

@@ -3,8 +3,27 @@
   isolation: isolate;
   display: grid;
   align-content: center;
-  min-height: 100dvh;
-  padding-block: var(--space-6);
+  /* Exactly one screen tall (minus any notch insets the body already pads for). */
+  height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding-block: var(--space-4);
+  overflow: hidden;
+}
+
+/* Short screens (landscape phones, small laptops): tighten so everything still fits. */
+@media (max-height: 640px) {
+  .hero {
+    gap: var(--space-2);
+  }
+
+  .finnStage {
+    min-height: 0;
+    transform: scale(0.75);
+    margin-block: calc(var(--space-5) * -1);
+  }
+
+  .logo {
+    font-size: clamp(2.25rem, 7vh, 3.5rem);
+  }
 }
 
 /* ── Hero ──────────────────────────────────────────────────────── */
@@ -168,7 +187,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0;
+  margin: var(--space-4) 0 0; /* separate it from the Play call to action */
   padding: var(--space-2) var(--space-4);
   border: var(--border-width) solid rgb(255 122 217 / 45%);
   border-radius: var(--radius-pill);
