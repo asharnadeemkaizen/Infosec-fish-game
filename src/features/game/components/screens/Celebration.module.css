@@ -1,0 +1,57 @@
+/* Centred on the rank badge; particles start at its middle. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.ring,
+.piece {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ring {
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border: 3px solid var(--rank-color, var(--color-primary));
+  border-radius: 50%;
+}
+
+.ribbon {
+  width: 8px;
+  height: 14px;
+  margin: -7px 0 0 -4px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* A four-point sparkle drawn with a clip path (no extra DOM). */
+.spark {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.bubble {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--mist);
+  border-radius: 50%;
+}

@@ -1,0 +1,80 @@
+/*
+ * Ambient, endlessly looping scene motion (seaweed sway, bobbing, background swimmers).
+ * These stay in CSS: they never need sequencing, pausing or callbacks, and run on the
+ * compositor for free. Everything orchestrated or triggered by the player uses GSAP
+ * (see src/lib/motion.ts).
+ */
+
+@keyframes bob {
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes sway {
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes swim-left {
+  from {
+    transform: translateX(470px);
+  }
+
+  to {
+    transform: translateX(-90px);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+
+  to {
+    transform: translateY(-290px);
+    opacity: 0;
+  }
+}
+
+@keyframes glow-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-bob {
+  animation: bob 2.6s ease-in-out infinite;
+}
+
+.animate-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway 3.2s ease-in-out infinite;
+}
+
+.animate-swim {
+  animation: swim-left 20s linear infinite;
+}
+
+.animate-rise {
+  animation: rise 6s linear infinite;
+}
+
+.animate-glow {
+  animation: glow-pulse 2.4s ease-in-out infinite;
+}
+
+/* Respect the OS "reduce motion" setting: ambient loops stop entirely. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

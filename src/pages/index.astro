@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { PhishOrFishGame } from '@/features/game';
+---
+
+<BaseLayout
+  title="Phish or Fish?"
+  description="An interactive phishing awareness game. Swim Finn the fish through a sea of floating emails, inspect senders and links, and decide which ones are phishing."
+>
+  <PhishOrFishGame client:load />
+  <noscript>
+    <p style="text-align:center;padding:2rem;color:#eaf6ff">
+      Phish or Fish? needs JavaScript to play.
+    </p>
+  </noscript>
+</BaseLayout>

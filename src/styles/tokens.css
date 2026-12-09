@@ -1,0 +1,112 @@
+/*
+ * Design tokens — "Abyss Arcade": a bioluminescent deep-sea arcade cabinet.
+ * Every colour, size, radius, shadow and timing used by components lives here.
+ * Motion timings are mirrored for GSAP in src/lib/motion.ts.
+ */
+:root {
+  color-scheme: dark;
+
+  /* ── Base palette ─────────────────────────────────────────────── */
+  --abyss: #06102a; /* page background */
+  --trench: #0b1a3e; /* panels */
+  --reef-shadow: #132a5c; /* raised controls, chips */
+  --current: #4a70bb; /* borders, dividers (3.5:1 on panels) */
+  --foam: #eaf6ff; /* primary text */
+  --mist: #a9c3e6; /* secondary text */
+
+  /* ── Accents (exactly two) ───────────────────────────────────── */
+  --biolume: #42f5e3; /* accent 1: primary actions, focus, highlights */
+  --biolume-dim: #1f8f9a;
+  --jelly: #ff7ad9; /* accent 2: streaks, ranks, special moments */
+
+  /* ── Semantic states ─────────────────────────────────────────── */
+  --kelp: #4be38a; /* success */
+  --lure: #ffc24a; /* warning */
+  --coral: #ff5c72; /* danger */
+
+  /* Semantic aliases used by components */
+  --color-bg: var(--abyss);
+  --color-surface: var(--trench);
+  --color-raised: var(--reef-shadow);
+  --color-border: var(--current);
+  --color-text: var(--foam);
+  --color-text-muted: var(--mist);
+  --color-on-accent: #04101f;
+  --color-primary: var(--biolume);
+  --color-secondary: var(--jelly);
+  --color-success: var(--kelp);
+  --color-warning: var(--lure);
+  --color-danger: var(--coral);
+  --color-overlay: rgb(3 8 22 / 72%);
+
+  /* Scene */
+  --sea-top: #0b4a78;
+  --sea-mid: #082a55;
+  --sea-floor: #3d3566;
+  --fish-body: #ff9f43;
+  --fish-fin: #ff7a1a;
+  --envelope: #f4fbff;
+  --envelope-flap: #ff5c72;
+
+  /* ── Typography (2 families, fixed scale and weights) ────────── */
+  --font-display: var(--font-bungee), 'Impact', sans-serif;
+  --font-body: var(--font-lexend), system-ui, sans-serif;
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.25rem; /* 20 */
+  --text-xl: 1.5rem; /* 24 */
+  --text-2xl: 2rem; /* 32 */
+  --text-3xl: 3rem; /* 48 */
+  --text-4xl: clamp(2.75rem, 9vw, 4.5rem); /* hero title */
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading-tight: 1.15;
+  --leading-body: 1.55;
+
+  /* ── Spacing (4/8 scale) ─────────────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* ── Shape ───────────────────────────────────────────────────── */
+  --radius-sm: 8px; /* chips, kbd */
+  --radius-md: 12px; /* buttons, inputs */
+  --radius-lg: 20px; /* panels, scene */
+  --radius-pill: 999px;
+  --border-width: 1px;
+
+  /* ── Depth and glow ──────────────────────────────────────────── */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 25%);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 35%), 0 16px 40px rgb(0 0 0 / 40%);
+  --glow-primary: 0 0 0 1px rgb(66 245 227 / 35%), 0 0 24px rgb(66 245 227 / 28%);
+  --glow-secondary: 0 0 0 1px rgb(255 122 217 / 35%), 0 0 24px rgb(255 122 217 / 30%);
+  --glow-success: 0 0 0 1px rgb(75 227 138 / 40%), 0 0 28px rgb(75 227 138 / 30%);
+  --glow-danger: 0 0 0 1px rgb(255 92 114 / 40%), 0 0 28px rgb(255 92 114 / 30%);
+  --focus-ring: 0 0 0 3px var(--abyss), 0 0 0 5px var(--biolume);
+
+  /* ── Motion ──────────────────────────────────────────────────── */
+  --duration-fast: 150ms; /* hover, press */
+  --duration-base: 220ms; /* small state changes */
+  --duration-slow: 300ms; /* panels, dialogs */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ── Layout ──────────────────────────────────────────────────── */
+  --container: 1120px;
+  --container-narrow: 640px;
+  --gutter: var(--space-4);
+  --tap-target: 44px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: var(--space-5);
+  }
+}

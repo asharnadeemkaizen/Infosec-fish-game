@@ -1,0 +1,58 @@
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Phones and tablets: the sea first, then the email, then the verdict (reading order). */
+  grid-template-areas:
+    'hud'
+    'sea'
+    'pad'
+    'email'
+    'answers';
+  gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-4) var(--space-6);
+}
+
+.hud {
+  grid-area: hud;
+}
+
+.sea {
+  grid-area: sea;
+  width: 100%;
+  /* Keep the whole 400×260 sea on screen: cap its width by the height left for it. */
+  max-width: calc((100dvh - 260px) * 400 / 260);
+  min-width: min(100%, 320px);
+  justify-self: center;
+}
+
+.pad {
+  grid-area: pad;
+}
+
+.email {
+  grid-area: email;
+}
+
+.answers {
+  grid-area: answers;
+}
+
+@media (min-width: 960px) {
+  .play {
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    /* The sea spans two rows so the verdict buttons sit right under the email. */
+    grid-template-areas:
+      'hud hud'
+      'sea email'
+      'sea answers'
+      'pad .';
+    gap: var(--space-5);
+  }
+
+  .sea {
+    max-width: calc((100dvh - 200px) * 400 / 260);
+    justify-self: stretch;
+  }
+}

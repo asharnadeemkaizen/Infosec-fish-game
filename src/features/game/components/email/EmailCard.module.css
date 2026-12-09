@@ -1,0 +1,168 @@
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+}
+
+.mail {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+}
+
+.sender {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
+.fields,
+.inspected {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  min-width: 0;
+}
+
+.fields dt,
+.inspected dt {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.fields dd,
+.inspected dd {
+  margin: 0;
+}
+
+.address {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.subject {
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+.body {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.inspected {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: rgb(255 194 74 / 8%);
+  overflow-wrap: anywhere;
+}
+
+.inspected dt {
+  color: var(--color-warning);
+}
+
+.inspect {
+  justify-self: start;
+}
+
+.howTo {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.howTo p {
+  margin: 0;
+}
+
+.keys {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+}
+
+.keys li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.keyGroup {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+/* Touch devices get one plain line instead of the keyboard guide. */
+.touchHint {
+  display: none;
+  color: var(--color-text-muted);
+}
+
+@media (pointer: coarse) {
+  .touchHint {
+    display: block;
+  }
+
+  .keys {
+    display: none;
+  }
+}

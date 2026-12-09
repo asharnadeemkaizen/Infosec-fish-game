@@ -1,0 +1,37 @@
+.scene {
+  position: relative;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(var(--sea-top), var(--sea-mid) 55%, var(--color-bg));
+  box-shadow:
+    var(--shadow-2),
+    inset 0 0 60px rgb(0 0 0 / 35%);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none; /* taps steer the fish instead of scrolling */
+  cursor: crosshair;
+}
+
+.canvas:focus-visible {
+  box-shadow: none;
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+.bubble {
+  fill: none;
+  stroke: #9fe9ff;
+}
+
+/* Outline on the email a bite would catch, so players know Space will land. */
+.inReach {
+  fill: rgb(66 245 227 / 16%);
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  animation: glow-pulse 0.9s ease-in-out infinite;
+}

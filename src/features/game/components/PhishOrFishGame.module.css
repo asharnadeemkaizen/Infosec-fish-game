@@ -1,0 +1,11 @@
+.game {
+  width: 100%;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+.screen:focus {
+  outline: none;
+  box-shadow: none;
+}
