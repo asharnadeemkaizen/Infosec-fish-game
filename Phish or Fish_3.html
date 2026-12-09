@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phish or Fish?</title>
+<meta name="claude:search" content="An interactive phishing awareness game. A fish swims around a busy sea full of floating emails; players read each one, race a clock that only grows with correct answers, can inspect the sender and link, build streak multipliers and tag red flags to answer yes or no on whether the email is phishing. Looks like an ocean-themed quiz game, similar to a security awareness training simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#e8f6ff;--card:#0d2a45;--line:#2b5d85;--ok:#3ddc97;--bad:#ff5d6c;--warn:#ffc857;--accent:#4cc9f0}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#041a2e;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#root{max-width:640px;margin:0 auto;padding:14px}
+.top{display:flex;gap:12px;align-items:stretch}
+.q{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.q h2{margin:0 0 6px;font-size:1.05rem;color:var(--accent)}
+.mail{font-size:.88rem;line-height:1.45;background:#071d33;border-radius:10px;padding:10px;border:1px dashed var(--line)}
+.mail b{color:#fff}
+.clock{width:86px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.clock text{font-weight:700}
+.scene{margin:12px 0;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(#0a5a8a,#06304f 55%,#041a2e)}
+.scene svg{display:block;width:100%;height:auto;max-height:46vh}
+.fish{transition:transform .1s linear}
+.pad{display:none;gap:6px;margin:6px 0}
+.pad button{padding:10px;font-size:1rem}
+@media (pointer:coarse){.pad{display:flex}}
+.bob{animation:bob 2.4s ease-in-out infinite}
+.shake{animation:shake .25s linear infinite}
+.hk{transition:transform .8s ease}
+.bub{animation:rise 6s linear infinite;fill:none;stroke:#9fdcff;opacity:.5}
+@keyframes bob{50%{transform:translateY(6px)}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3s ease-in-out infinite}
+.sw{animation:swimL 20s linear infinite}
+@keyframes sway{50%{transform:rotate(7deg)}}
+@keyframes swimL{from{transform:translateX(470px)}to{transform:translateX(-80px)}}
+@keyframes shake{50%{transform:translateX(3px) rotate(4deg)}}
+@keyframes rise{from{transform:translateY(0)}to{transform:translateY(-280px)}}
+.btns{display:flex;gap:10px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;cursor:pointer;color:#02121f;flex:1;font-size:1.05rem}
+.yes{background:var(--bad)}.no{background:var(--ok)}.go{background:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+.stats{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px}
+.fb{border-radius:12px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line);background:var(--card);font-size:.92rem;line-height:1.45}
+.fb h3{margin:0 0 4px}
+.center{text-align:center;padding:28px 10px}
+.center h1{font-size:2rem;margin:0 0 8px}
+.center p{color:#bcdcf0;line-height:1.5}
+.bubble{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;max-width:88%;line-height:1.45}
+.bubble.me{margin-left:auto;background:#17405f}
+.conf{position:fixed;top:-40px;font-size:1.4rem;pointer-events:none;animation:fall linear infinite;z-index:5}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+.center ul{padding-left:20px}
+.ovl{position:fixed;inset:0;background:rgba(2,12,24,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.pop{max-width:560px;width:100%;max-height:88vh;overflow:auto;margin:0;box-shadow:0 10px 40px #000a;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h = React.createElement, {useState, useEffect} = React;
+let LIMIT = 30; const LIMITS=[30,28,26,24,22,20,18,16,15,15];
+const EMAILS = [
+ {from:"security@paypa1-support.com",subj:"Your account is LIMITED – act now",body:"We noticed unusual activity. Verify your password within 24 hours at http://paypa1-secure-login.co or your account will be closed.",phish:true,why:"Look-alike domain (paypa1), urgency and a credential link."},
+ {from:"hr@yourcompany.com",subj:"Team lunch on Friday",body:"Hi all, lunch is booked for Friday 1 PM in the cafeteria. Reply if you have dietary needs.",phish:false,why:"Known internal sender, no links, no pressure, nothing requested but a reply."},
+ {from:"ceo.office@gmail.com",subj:"Urgent favour – gift cards",body:"I'm in a meeting and can't talk. Please buy 5 gift cards of $100 and send me the codes. Keep this confidential.",phish:true,why:"Executive impersonation from a free mail account, secrecy and gift cards."},
+ {from:"no-reply@microsoft.com",subj:"Password changed successfully",body:"Your password was changed today. If this was you, no action is needed. Review activity in your account settings.",phish:false,why:"Informational, real sender, no link demanding action. Still go to the site yourself if unsure."},
+ {from:"it-helpdesk@company-support.xyz",subj:"Mailbox full – re-validate",body:"Your mailbox is 99% full. Click here to re-validate your credentials or lose incoming mail.",phish:true,why:"Generic IT alert from an external domain asking for credentials."},
+ {from:"invoices@supplier-net.com",subj:"Updated bank details for invoice #4821",body:"Please note our bank details have changed. Use the attached form for all future payments.",phish:true,why:"Payment-redirect fraud. Always confirm bank changes by phone using a known number."},
+ {from:"calendar-noreply@google.com",subj:"Invitation: Q3 review @ Tue 10:00",body:"Sam invited you to Q3 review. Accept or decline from your calendar.",phish:false,why:"Expected calendar invite from a legitimate system sender."},
+ {from:"prize@lucky-draw-winner.net",subj:"You won a new phone!!!",body:"Congratulations! Claim your prize by entering your card details to pay a small delivery fee.",phish:true,why:"Unsolicited prize and a request for payment details."},
+ {from:"delivery@dhl-parcel-track.info",subj:"Parcel on hold – fee required",body:"Your parcel could not be delivered. Pay a 99 PKR fee at the link below to reschedule.",phish:true,why:"Fake courier fee scam on an unofficial domain."},
+ {from:"it-security@yourcompany.com",subj:"Reminder: complete security training",body:"Annual training is due by 30 Dec. Open the learning portal from your intranet bookmarks to finish.",phish:false,why:"Internal sender and directs you to your own bookmarks, not a link."}
+];
+const TAGS=["Fake domain","Urgency","Credential link","Money request","Impersonation","Too good to be true","Suspicious attachment","Asks for OTP or PIN"];
+const X=[
+{rt:"support@paypa1-secure-login.co",lk:"paypa1-secure-login.co/verify",f:["Fake domain","Urgency","Credential link"]},
+{rt:"hr@yourcompany.com",lk:"No link",f:[]},
+{rt:"ceo.office@gmail.com",lk:"No link",f:["Impersonation","Money request","Urgency"]},
+{rt:"no-reply@microsoft.com",lk:"account.microsoft.com",f:[]},
+{rt:"helpdesk@company-support.xyz",lk:"company-support.xyz/validate",f:["Fake domain","Urgency","Credential link"]},
+{rt:"accounts@supplier-net-pay.com",lk:"Attached form (.html)",f:["Fake domain","Money request","Impersonation"]},
+{rt:"calendar-noreply@google.com",lk:"calendar.google.com",f:[]},
+{rt:"claims@lucky-draw-winner.net",lk:"lucky-draw-winner.net/claim",f:["Too good to be true","Money request","Fake domain"]},
+{rt:"track@dhl-parcel-track.info",lk:"dhl-parcel-track.info/pay",f:["Fake domain","Money request","Urgency"]},
+{rt:"it-security@yourcompany.com",lk:"No link",f:[]}];
+['cred','legit','bec','legit','it','invoice','legit','prize','delivery','legit'].forEach((c,i)=>{EMAILS[i].c=c;});
+const NEW=[
+{c:'bank',phish:true,from:'alerts@bank-secure-update.com',subj:'Card blocked: verify now',body:'Your debit card has been blocked. Reply with the OTP we just sent you, or confirm your CNIC and PIN at the link, to unblock it today.',why:'Banks never ask for your OTP or PIN, and the domain is not your bank.',rt:'verify@bank-secure-update.com',lk:'bank-secure-update.com/unblock',f:['Fake domain','Urgency','Asks for OTP or PIN']},
+{c:'attach',phish:true,from:'accounts@acme-invoices.co',subj:'Overdue invoice_8842.xlsm',body:'Please find the overdue invoice attached. Enable macros to view the document and settle today to avoid penalties.',why:'An unexpected attachment that asks you to enable macros is a classic malware and ransomware route.',rt:'accounts@acme-invoices.co',lk:'Attachment: invoice_8842.xlsm',f:['Suspicious attachment','Urgency','Fake domain']},
+{c:'share',phish:true,from:'no-reply@sharepoint-docs-view.com',subj:'Sara shared Salary Revision 2026.pdf',body:'Sara Khan shared a file with you. Sign in with your work account to open it.',why:'Fake file-share page built to steal your work login, baited with a tempting file name.',rt:'no-reply@sharepoint-docs-view.com',lk:'sharepoint-docs-view.com/login',f:['Fake domain','Credential link','Impersonation']},
+{c:'extort',phish:true,from:'unknown@mail-sender.ru',subj:'I know your password',body:'I have recorded you through your webcam. Send 500 USD in Bitcoin within 48 hours or I will send the video to all your contacts. Your password is Summer2019.',why:'Mass extortion scam. The old password comes from a past data breach and there is no video.',rt:'unknown@mail-sender.ru',lk:'Bitcoin wallet address',f:['Money request','Urgency','Fake domain']},
+{c:'gov',phish:true,from:'refund@fbr-gov-pk.com',subj:'Tax refund approved: claim now',body:'You are eligible for a PKR 48,500 refund. Submit your CNIC and bank details at the link within 24 hours.',why:'Government bodies do not email refund claims from look-alike domains.',rt:'refund@fbr-gov-pk.com',lk:'fbr-gov-pk.com/claim',f:['Fake domain','Too good to be true','Urgency']},
+{c:'mfa',phish:true,from:'security@your-company-login.net',subj:'Unusual sign-in: confirm it was you',body:'We blocked a sign-in from Russia. Reply with the 6-digit code we sent to your phone to cancel it.',why:'The attacker is logging in and needs your one-time code. Never share it.',rt:'security@your-company-login.net',lk:'No link, asks for a code',f:['Asks for OTP or PIN','Urgency','Fake domain']},
+{c:'job',phish:true,from:'recruiter@global-careers-hire.com',subj:'Remote job: 4,000 USD per week',body:'Your profile was selected. No interview needed. Pay a refundable 150 USD onboarding fee to start today.',why:'Fake job offer: huge pay, no interview and an upfront fee.',rt:'hr@global-careers-hire.com',lk:'global-careers-hire.com/onboard',f:['Too good to be true','Money request','Fake domain']},
+{c:'social',phish:true,from:'support@meta-copyright-appeal.com',subj:'Your page will be deleted in 12 hours',body:'Copyright violation detected on your page. Appeal now at the link or lose your page permanently.',why:'Fake platform notice using a threat and deadline to harvest your login.',rt:'appeals@meta-copyright-appeal.com',lk:'meta-copyright-appeal.com/appeal',f:['Fake domain','Urgency','Credential link']},
+{c:'crypto',phish:true,from:'advisor@crypto-profit-club.io',subj:'Double your Bitcoin in 7 days',body:'Our members earn 100 percent returns every week. Send your crypto to the wallet below to join the next round.',why:'Guaranteed huge returns are the hallmark of investment scams.',rt:'advisor@crypto-profit-club.io',lk:'Wallet address',f:['Too good to be true','Money request','Fake domain']},
+{c:'qr',phish:true,from:'it-support@yourcompany-secure.com',subj:'Re-enable MFA: scan the QR code',body:'Our MFA is being upgraded. Scan the QR code in the attached poster by Friday to keep your access.',why:'QR phishing (quishing) hides the real link from scanners and email filters.',rt:'it-support@yourcompany-secure.com',lk:'QR leads to: yourcompany-mfa-reset.com',f:['Urgency','Credential link','Impersonation']},
+{c:'legit',phish:false,from:'payroll@yourcompany.com',subj:'Your December payslip is ready',body:'Your payslip is available in the HR portal. Log in from the intranet as usual to view it.',why:'Known internal sender, no link, and it points you to your usual portal.',rt:'payroll@yourcompany.com',lk:'No link',f:[]},
+{c:'legit',phish:false,from:'orders@daraz.pk',subj:'Order #58213 has shipped',body:'Your order is on its way. You can track it in the Daraz app.',why:'Matches an order you placed, no payment request, and it sends you to the app.',rt:'orders@daraz.pk',lk:'No link (use the app)',f:[]},
+{c:'legit',phish:false,from:'sara.khan@yourcompany.com',subj:'Slides for tomorrow',body:'Hi, attaching the slides we talked about this morning. Send me your edits before 5.',why:'Expected file from a colleague, matching internal address and normal tone.',rt:'sara.khan@yourcompany.com',lk:'Attachment: Review.pptx (expected)',f:[]}
+];
+EMAILS.push(...NEW);
+EMAILS.forEach((e,i)=>Object.assign(e,X[i]));
+const shuffle = a => a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+
+function Deco(){
+  const weed=(x,t,c,d)=>h("path",{key:"w"+x,className:"sway",style:{animationDelay:d+"s"},d:`M${x} 246 q-12 -${t/3} 0 -${t/2} q12 -${t/6} 0 -${t/2}`,fill:"none",stroke:c,strokeWidth:5,strokeLinecap:"round"});
+  const coral=(x,k,c)=>h("path",{key:"c"+x,d:`M${x} 246 V${212-k} M${x} 232 l-14 -14 M${x} 222 l14 -16 M${x} 238 l13 -10`,fill:"none",stroke:c,strokeWidth:6,strokeLinecap:"round"});
+  const an=(t,x,y,s,dur,dl,cls)=>h("text",{key:t+y,x,y,fontSize:s,className:cls,style:{animationDuration:dur,animationDelay:dl}},t);
+  return h("g",null,
+    [60,170,290].map((x,i)=>h("polygon",{key:"r"+i,points:`${x},0 ${x+40},0 ${x+90},260 ${x+10},260`,fill:"#fff",opacity:.05})),
+    h("path",{d:"M0 240 Q100 224 200 238 T400 234 V260 H0Z",fill:"#a88a54"}),
+    h("ellipse",{cx:110,cy:238,rx:20,ry:13,fill:"#e66fb0"}),
+    h("ellipse",{cx:352,cy:240,rx:16,ry:10,fill:"#b06fe6"}),
+    coral(38,10,"#ff6b9d"),coral(150,-6,"#ff8c42"),coral(318,6,"#ff5d6c"),coral(385,-2,"#ffb347"),
+    weed(70,90,"#2fbf71",0),weed(84,60,"#1f9d5a",.6),weed(255,100,"#2fbf71",.3),weed(272,70,"#26a862",1),weed(215,50,"#1f9d5a",.9),weed(372,80,"#2fbf71",.5),
+    h("text",{x:190,y:250,fontSize:18},"⭐"),
+    an("🦀",228,248,22,"2.4s","0s","bob"),
+    an("🐙",120,238,28,"3s","0s","bob"),
+    an("🦑",330,110,26,"3.4s","0s","bob"),
+    an("🐢",0,70,30,"26s","-8s","sw"),
+    an("🐠",0,130,18,"16s","-3s","sw"),an("🐠",0,142,14,"16s","-4.2s","sw"),an("🐟",0,122,15,"16s","-5s","sw"),
+    an("🐡",0,170,22,"22s","-14s","sw"),
+    an("🐟",0,40,16,"18s","-11s","sw"));
+}
+
+function Sea({order,done,pos,face,hooked,go,held}){
+  const click=e=>{const s=e.currentTarget,pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(s.getScreenCTM().inverse());go({x:p.x,y:p.y});};
+  return h("div",{className:"scene"},
+    h("svg",{viewBox:"0 0 400 260"},
+      h(Deco),
+      order.map((m,k)=>done.includes(k)||k===held?null:h("g",{key:k,style:{transform:"translate("+m.x+"px,"+m.y+"px)",transition:"transform .15s linear"}},
+        h("g",{className:"bob",style:{animationDelay:(k*.37)+"s"}},
+          h("rect",{x:-17,y:-12,width:34,height:24,rx:3,fill:"#fff"}),
+          h("path",{d:"M-17 -12 L0 2 L17 -12",fill:"none",stroke:"#d33",strokeWidth:2}),
+          null))),
+      hooked&&h("g",null,h("line",{x1:pos.x,y1:0,x2:pos.x,y2:pos.y-20,stroke:"#cfe8f7"}),h("path",{d:"M"+pos.x+" "+(pos.y-20)+" v10 a6 6 0 0 1 -12 0",fill:"none",stroke:"#ffc857",strokeWidth:3})),
+      h("g",{className:"fish",style:{transform:"translate("+pos.x+"px,"+pos.y+"px)"}},
+        h("g",{className:"bob"},h("g",{style:{transform:"scale("+(face*.7)+",.7)"}},
+          h("ellipse",{rx:34,ry:19,fill:"#ff9f43"}),
+          h("path",{d:"M30 0 L56 -16 L56 16 Z",fill:"#ff7a1a"}),
+          h("path",{d:"M-6 -18 Q4 -32 16 -17 Z",fill:"#ff7a1a"}),
+          h("circle",{cx:-18,cy:-4,r:5,fill:"#fff"}),
+          h("circle",{cx:-19,cy:-4,r:2.4,fill:"#111"}),
+          h("path",{d:"M-30 6 Q-24 12 -18 7",fill:"none",stroke:"#7a3a00",strokeWidth:2}),held>=0&&h("g",{transform:"translate(-46,6) rotate(-20)"},h("rect",{x:-17,y:-12,width:34,height:24,rx:3,fill:"#fff"}),h("path",{d:"M-17 -12 L0 2 L17 -12",fill:"none",stroke:"#d33",strokeWidth:2})))))));
+}
+
+function Scene({time,phase,ok}){
+  const play = phase==="play";
+  let hookY = 20 + (1-time/LIMIT)*125, fx = 200, fy = 205, cls = "bob";
+  if(phase==="fb"){ if(ok){hookY=-40;fx=540;} else {hookY=75;fy=100;cls="shake";} }
+  const col = play && time<=LIMIT/3 ? "#ff5d6c" : "#ffc857";
+  return h("div",{className:"scene"},
+    h("svg",{viewBox:"0 0 400 260","aria-label":"Fish and hook"},
+      [60,150,310,350].map((x,i)=>h("circle",{key:i,className:"bub",cx:x,cy:270,r:4+i*2,style:{animationDelay:i*1.4+"s"}})),
+      h(Deco),
+      h("g",{className:"hk",style:{transform:"translateY("+hookY+"px)"}},
+        h("line",{x1:200,y1:-300,x2:200,y2:0,stroke:"#cfe8f7",strokeWidth:1.5}),
+        h("path",{d:"M200 0 v22 a9 9 0 0 1 -18 0",fill:"none",stroke:col,strokeWidth:3,strokeLinecap:"round"}),
+        h("g",{transform:"translate(206,8)"},
+          h("rect",{width:34,height:24,rx:3,fill:"#fff"}),
+          h("path",{d:"M0 2 L17 15 L34 2",fill:"none",stroke:"#d33",strokeWidth:2}))),
+      h("g",{className:"fish",style:{transform:"translate("+fx+"px,"+fy+"px)"}},
+        h("g",{className:cls},
+          h("ellipse",{rx:34,ry:19,fill:"#ff9f43"}),
+          h("path",{d:"M30 0 L56 -16 L56 16 Z",fill:"#ff7a1a"}),
+          h("path",{d:"M-6 -18 Q4 -32 16 -17 Z",fill:"#ff7a1a"}),
+          h("circle",{cx:-18,cy:-4,r:5,fill:"#fff"}),
+          h("circle",{cx:-19,cy:-4,r:2.4,fill:"#111"}),
+          h("path",{d:ok||play?"M-30 6 Q-24 12 -18 7":"M-30 10 Q-24 4 -18 9",fill:"none",stroke:"#7a3a00",strokeWidth:2})))
+    ));
+}
+
+function Clock({time}){
+  const r=34,c=2*Math.PI*r,low=time<=LIMIT/3;
+  return h("div",{className:"clock"},
+    h("svg",{width:80,height:80,viewBox:"0 0 80 80"},
+      h("circle",{cx:40,cy:40,r,fill:"#071d33",stroke:"#1d4566",strokeWidth:7}),
+      h("circle",{cx:40,cy:40,r,fill:"none",stroke:low?"#ff5d6c":"#4cc9f0",strokeWidth:7,strokeLinecap:"round",strokeDasharray:c,strokeDashoffset:c*(1-time/LIMIT),transform:"rotate(-90 40 40)"}),
+      h("text",{x:40,y:48,textAnchor:"middle",fontSize:24,fill:low?"#ff5d6c":"#e8f6ff"},Math.ceil(time))));
+}
+
+const core=['cred','bec','invoice','attach'];
+const pick=()=>{const p=shuffle(EMAILS.filter(e=>e.phish)),l=shuffle(EMAILS.filter(e=>!e.phish)).slice(0,3);return shuffle(core.map(c=>p.find(e=>e.c===c)).concat(p.filter(e=>!core.includes(e.c)).slice(0,3),l));};
+const ST0={hit:[],miss:[],fp:0,fn:0,to:0,best:0};
+const TIPS={"Fake domain":"Check the sender's domain letter by letter","Urgency":"Be wary of pressure and deadlines","Credential link":"Never enter a password through an emailed link","Money request":"Verify payment or gift-card requests by phone","Impersonation":"Confirm boss or supplier requests on a known channel","Too good to be true":"Unexpected prizes and rewards are bait","Suspicious attachment":"Never enable macros or open unexpected attachments","Asks for OTP or PIN":"No bank or IT team will ever ask for your OTP or PIN"};
+
+function Splash({go}){
+  return h("div",{className:"center",style:{paddingTop:60}},
+    h("div",{className:"bob",style:{fontSize:"4.5rem"}},"🐟"),
+    h("h1",null,"Phish or Fish?"),
+    h("p",null,"Help Finn the fish dodge the phishing hooks."),
+    h("button",{className:"go",style:{maxWidth:260,marginTop:12},onClick:go},"▶ Tap to start"));
+}
+
+function Learn({go}){
+  const [s,setS]=useState(0);
+  const L=["Hi, I'm Finn! 🐟 Phishing emails are floating all around me. Help me find them!",
+   "Use the arrow keys to swim up to a floating email and press SPACE to bite it. They keep drifting, so be quick! Then tap YES if it's phishing or NO if it's safe.",
+   "Not sure? Tap 🔍 Inspect to see the real reply-to and link. It costs 4 seconds.",
+   "There are 10 emails and one clock that never stops, with +10s for each correct answer. I have 2 lives 🐟. A wrong answer gets me hooked and costs a life. No lives or time left and it's over!",
+   "Correct answers build a streak: x2, then x3 score. When you spot a phish, tag the clues for bonus points.",
+   "That's everything. Ready to swim?"];
+  return h("div",{style:{padding:"10px 0"}},
+    h("h2",{style:{textAlign:"center",margin:"4px 0 10px"}},"How to play"),
+    L.slice(0,s+1).map((t,k)=>h("div",{key:k},
+      h("div",{className:"bubble"},h("span",{style:{fontSize:"1.6rem"}},"🐟"),h("div",null,t)),
+      k<s&&h("div",{className:"bubble me"},"Got it 👍"))),
+    h("div",{className:"btns",style:{marginTop:12}},
+      s<L.length-1?h("button",{className:"go",onClick:()=>setS(s+1)},"Got it 👍"):h("button",{className:"no",onClick:go},"Let's swim! 🌊")),
+    h("div",{style:{textAlign:"center"}},h("button",{style:{background:"none",color:"#9fdcff",flex:"none",fontSize:".85rem",marginTop:6},onClick:go},"Skip rules")));
+}
+
+function End({win,score,right,total,st,again}){
+  const u=a=>[...new Set(a)];
+  const strong=u(st.hit).map(t=>"Spotted "+t.toLowerCase()+" clues");
+  if(st.fn===0) strong.push("Caught every phishing email");
+  if(st.fp===0) strong.push("No false alarms on safe emails");
+  if(st.to===0) strong.push("Answered before the hook dropped");
+  if(st.best>=2) strong.push("Best streak: "+st.best);
+  const weak=u(st.miss).map(t=>TIPS[t]);
+  if(st.fp>0) weak.push("Safe emails can look urgent: check sender and link before flagging");
+  if(st.to>0) weak.push("Watch the clock: use Inspect only when needed");
+  const li=(a,c)=>h("ul",{style:{textAlign:"left",color:c,margin:"6px auto",maxWidth:420,lineHeight:1.5}},a.map((t,k)=>h("li",{key:k},t)));
+  const bits=win?["🎉","✨","🐠","🎊","🥳"]:["💧","🫧","🌧️"];
+  return h("div",{className:"center"},
+    Array.from({length:26}).map((_,k)=>h("span",{key:k,className:"conf",style:{left:(k*37%100)+"%",animationDelay:(k%9)*.3+"s",animationDuration:(win?2.5:4)+k%4+"s"}},bits[k%bits.length])),
+    h("div",{className:"bob",style:{fontSize:"4rem"}},win?"🐠":"🎣"),
+    h("h1",null,win?"Hooray! Finn is safe!":"Oh no, Finn got hooked!"),
+    h("p",{style:{fontSize:"1.2rem",color:"#fff"}},"Score "+score+" · Correct "+right+"/"+total),
+    strong.length>0&&h("div",{className:"fb"},h("h3",{style:{color:"var(--ok)"}},"💪 Strong points"),li(strong,"#bff5da")),
+    weak.length>0&&h("div",{className:"fb"},h("h3",{style:{color:"var(--warn)"}},win?"🎯 Polish these":"🎯 Areas to improve"),li(weak,"#ffe7b0")),
+    !win&&h("p",null,"Don't give up. Finn believes in you!"),
+    h("button",{className:"go",style:{maxWidth:260,marginTop:8},onClick:again},win?"Play again":"Try again"));
+}
+
+function App(){
+  const [phase,setPhase]=useState("start");
+  const [order,setOrder]=useState([]);
+  const [i,setI]=useState(0);
+  const [time,setTime]=useState(LIMIT);
+  const [score,setScore]=useState(0);
+  const [lives,setLives]=useState(2);
+  const [res,setRes]=useState(null);
+  const [right,setRight]=useState(0);
+  const [streak,setStreak]=useState(0);const [insp,setInsp]=useState(false);const [sel,setSel]=useState([]);const [tagged,setTagged]=useState(false);const [bonus,setBonus]=useState(0);const [st,setSt]=useState(ST0);const [done,setDone]=useState([]);const [rd,setRd]=useState(false);const [pos,setPos]=useState({x:200,y:210});const [face,setFace]=useState(1);
+  LIMIT=90;const lm=React.useRef(0);
+  const go=p=>{if(phase!=="play") return;if(rd){setRd(false);}p={x:Math.max(25,Math.min(375,p.x)),y:Math.max(30,Math.min(215,p.y))};setFace(p.x>pos.x?-1:1);lm.current=Date.now();setPos(p);};
+  const keys=React.useRef({});
+  const chomp=()=>{ if(phase!=="play") return; if(rd){ setOrder(o=>o.map((m,k)=>k===i?{...m,x:pos.x+(face===1?-20:20),y:pos.y}:m)); setRd(false); return; } const mx=pos.x+(face===1?-20:20); let k=-1,b=34; order.forEach((m,j)=>{ const d=Math.hypot(m.x-mx,m.y-pos.y); if(!done.includes(j)&&d<b){b=d;k=j;} }); if(k>=0){setI(k);setInsp(false);setRd(true);} };
+  useEffect(()=>{ if(phase!=="play") return; const t=setInterval(()=>{ const K=keys.current,dx=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),dy=(K.ArrowDown?1:0)-(K.ArrowUp?1:0); if(!dx&&!dy) return; if(dx) setFace(dx>0?-1:1); setPos(p=>({x:Math.max(25,Math.min(375,p.x+dx*6)),y:Math.max(30,Math.min(215,p.y+dy*6))})); },50); return ()=>clearInterval(t); },[phase]);
+  useEffect(()=>{ if(phase!=="play") return; const t=setInterval(()=>{ setOrder(o=>o.map((m,k)=>{ if(done.includes(k)||(rd&&k===i)) return m; let vx=m.vx+(Math.random()-.5)*8, vy=m.vy+(Math.random()-.5)*8; const sp=Math.hypot(vx,vy); if(sp>22){vx*=22/sp;vy*=22/sp;} const x=m.x+vx*.15, y=m.y+vy*.15; if(x<25||x>375) vx=-vx; if(y<30||y>200) vy=-vy; return {...m,x:Math.max(25,Math.min(375,x)),y:Math.max(30,Math.min(200,y)),vx,vy}; })); },150); return ()=>clearInterval(t); },[phase,done,rd,i]);
+  useEffect(()=>{ const dn=ev=>{ const k=ev.key; if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(k)&&phase==="play"){ev.preventDefault();keys.current[k]=1;} else if(phase==="play"&&(k===" "||ev.code==="Space")){ev.preventDefault();if(!ev.repeat)chomp();} }; const up=ev=>{delete keys.current[ev.key];}; window.addEventListener("keydown",dn); window.addEventListener("keyup",up); return ()=>{window.removeEventListener("keydown",dn);window.removeEventListener("keyup",up);}; });
+
+  useEffect(()=>{
+    if(phase!=="play") return;
+    const t=setInterval(()=>setTime(v=>Math.max(0,+(v-0.1).toFixed(1))),100);
+    return ()=>clearInterval(t);
+  },[phase,i]);
+  useEffect(()=>{ if(phase==="play" && time<=0) setPhase("over"); },[time,phase]);
+
+  const start=()=>{setOrder(pick().map((e,k)=>({...e,x:50+(k%5)*75+Math.random()*24-12,y:45+Math.floor(k/5)*82+Math.random()*30-10,vx:Math.random()*30-15,vy:Math.random()*30-15})));setRight(0);setI(0);setScore(0);setLives(2);setTime(60);setDone([]);setRd(false);setPos({x:200,y:210});setFace(1);setRes(null);setInsp(false);setSel([]);setTagged(false);setBonus(0);setStreak(0);setSt(ST0);setPhase("play");};
+  function answer(choice){
+    if(phase!=="play") return;
+    const e=order[i], ok = choice===e.phish;
+    setRes({ok,timeout:choice===null,m:Math.min(1+streak,3)});
+    if(ok){const m=Math.min(1+streak,3);setScore(s=>s+20*m);setTime(t=>Math.min(90,t+10));setRight(r=>r+1);setStreak(k=>k+1);setSt(s=>({...s,best:Math.max(s.best,streak+1)}));} else {setLives(l=>l-1);setStreak(0);setSt(s=>({...s,to:s.to+(choice===null?1:0),fn:s.fn+(e.phish?1:0),fp:s.fp+(!e.phish&&choice!==null?1:0),miss:e.phish?[...s.miss,...e.f]:s.miss}));}
+    document.activeElement&&document.activeElement.blur();setDone(d=>[...d,i]);setRd(false);setPhase("fb");
+  }
+  const inspect=()=>{setInsp(true);setTime(t=>Math.max(1,t-4));};
+  const toggle=t=>setSel(s=>s.includes(t)?s.filter(x=>x!==t):[...s,t]);
+  const lock=()=>{const e=order[i];let b=0;sel.forEach(t=>{b+=e.f.includes(t)?5:-3;});b=Math.max(b,0);setBonus(b);setScore(s=>s+b);setTagged(true);setSt(s=>({...s,hit:[...s.hit,...sel.filter(t=>e.f.includes(t))],miss:[...s.miss,...e.f.filter(t=>!sel.includes(t))]}));};
+  const next=()=>{
+    if(lives<=0 || done.length>=order.length){setPhase("over");return;}
+    setRes(null);setInsp(false);setSel([]);setTagged(false);setBonus(0);setPhase("play");
+  };
+
+  if(phase==="start") return h(Splash,{go:()=>setPhase("learn")});
+  if(phase==="learn") return h(Learn,{go:start});
+  if(false) return h("div",{className:"center"},
+    h("div",{style:{fontSize:"3rem"}},"🐟🪝"),
+    h("h1",null,"Phish or Fish?"),
+    h("p",null,"A hook baited with an email sinks toward the fish. 5 levels, and the timer shrinks from 30s to 15s. Tap Inspect to reveal the real reply-to and link (costs 4s). Build a streak for score multipliers, then tag the red flags for bonus points. Wrong answer or slow reply and the fish gets hooked. You have 3 lives."),
+    h("button",{className:"go",onClick:start},"Start swimming"));
+
+  if(phase==="over") return h(End,{win:lives>0&&right>=7,score,right,total:order.length,st,again:start});
+  if(false){
+    const pct=score;
+    const msg=lives>0?"You dodged every hook that mattered.":"The fish got caught. Review the tells and try again.";
+    return h("div",{className:"center"},
+      h("div",{style:{fontSize:"3rem"}},lives>0?"🐠":"🎣"),
+      h("h1",null,"Score: "+pct),
+      h("p",{style:{fontSize:"1.2rem",color:"#fff"}},"Correct answers: "+right+" / "+order.length),
+      h("p",null,msg),
+      h("button",{className:"go",onClick:start},"Play again"));
+  }
+
+  const e=order[i], play=phase==="play", needTag=phase==="fb"&&e.phish&&res.ok;
+  return h("div",null,
+    h("div",{className:"stats"},h("span",null,"Emails left "+(order.length-done.length)),h("span",null,"Correct "+right+" · Score "+score+(streak>0?" · 🔥x"+Math.min(1+streak,3):"")),h("span",null,"🐟".repeat(Math.max(lives,0))||"💀")),
+    h("div",{className:"top"},
+      h("div",{className:"q"},
+        h("h2",null,rd?"Is this email phishing?":"Swim to an email 🐟✉️"),
+        !rd?h("div",{className:"mail"},"Use the arrow keys to swim next to a floating email, then press SPACE to bite it and read it. Correct answers add 10 seconds. Press SPACE again to spit it out."):h("div",{className:"mail"},h("div",null,h("b",null,"From: "),e.from),h("div",null,h("b",null,"Subject: "),e.subj),h("div",{style:{marginTop:6}},e.body)),insp&&h("div",{className:"mail",style:{marginTop:6,borderColor:"#ffc857"}},h("div",null,h("b",null,"Reply-to: "),e.rt),h("div",null,h("b",null,"Link goes to: "),e.lk)),play&&rd&&!insp&&h("button",{className:"go",style:{marginTop:8,padding:"8px",fontSize:".85rem"},onClick:inspect},"🔍 Inspect sender & link (-4s)")),
+      h(Clock,{time})),
+    h(Sea,{order,done,pos,face,hooked:phase==="fb"&&res&&!res.ok,go,held:rd?i:-1}),h("div",{className:"pad"},[["ArrowLeft","◀"],["ArrowUp","▲"],["ArrowDown","▼"],["ArrowRight","▶"]].map(([k,l])=>h("button",{key:k,className:"go",onPointerDown:()=>{keys.current[k]=1;},onPointerUp:()=>{delete keys.current[k];},onPointerLeave:()=>{delete keys.current[k];}},l)),h("button",{className:"yes",onClick:chomp},"BITE")),
+    phase==="fb"&&h("div",{className:"ovl"},h("div",{className:"fb pop"},
+      h("h3",{style:{color:res.ok?"var(--ok)":"var(--bad)"}},res.timeout?"Too slow – hooked!":res.ok?"Correct! +10 seconds":"Wrong – the fish is hooked!"),
+      h("div",null,(e.phish?"This was phishing. ":"This was legitimate. ")+e.why),!res.ok&&e.phish&&h("div",{style:{marginTop:6}},"Tells: "+e.f.join(", ")),needTag&&h("div",{style:{marginTop:8}},h("div",null,tagged?"Clue bonus: +"+bonus+" (tells: "+e.f.join(", ")+")":"Which clues gave it away? Pick all that apply (+5 right, -3 wrong):"),!tagged&&h("div",{style:{display:"flex",flexWrap:"wrap",gap:6,margin:"6px 0"}},TAGS.map(t=>h("button",{key:t,onClick:()=>toggle(t),style:{flex:"none",padding:"6px 10px",fontSize:".8rem",background:sel.includes(t)?"#4cc9f0":"#17405f",color:sel.includes(t)?"#02121f":"#e8f6ff"}},t))),!tagged&&h("button",{className:"go",style:{padding:"8px"},onClick:lock},"Lock in clues")),res.ok&&res.m>1&&h("div",{style:{marginTop:6,color:"var(--warn)"}},"🔥 Streak bonus x"+res.m),h("div",{className:"btns",style:{marginTop:10}},h("button",{className:"go",disabled:needTag&&!tagged,onClick:next},lives<=0||done.length>=order.length?"See results":"Back to the sea")))),
+    phase==="fb"
+      ? h("div",{className:"btns"},h("button",{className:"yes",disabled:true},"Yes, phishing"),h("button",{className:"no",disabled:true},"No, safe"))
+      : h("div",{className:"btns"},
+          h("button",{className:"yes",disabled:!(play&&rd),onClick:()=>answer(true)},"Yes, phishing"),
+          h("button",{className:"no",disabled:!(play&&rd),onClick:()=>answer(false)},"No, safe")));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script>
+</body>
+</html>
