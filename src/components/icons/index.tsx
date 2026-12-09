@@ -119,3 +119,17 @@ export const FishIcon = createIcon(
   />,
   { filled: true },
 );
+
+export const HeartIcon = createIcon(
+  'Heart',
+  <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" />,
+);
+
+export const TargetIcon = createIcon(
+  'Target',
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="0.8" />
+  </>,
+);

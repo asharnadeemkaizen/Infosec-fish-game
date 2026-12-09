@@ -1,5 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
-import { CheckIcon, HomeIcon, ReplayIcon, SkipIcon, SparkleIcon } from '@/components/icons';
+import {
+  CheckIcon,
+  FlameIcon,
+  HeartIcon,
+  HomeIcon,
+  ReplayIcon,
+  ShieldIcon,
+  SkipIcon,
+  SparkleIcon,
+  TargetIcon,
+} from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { gsap, MOTION, prefersReducedMotion, useGSAP, withMotion } from '@/lib/motion';
 import type { Rank } from '../../logic/rank';
@@ -24,6 +34,9 @@ interface ResultsScreenProps {
 }
 
 const SKIP_KEYS = new Set(['Enter', ' ', 'Escape']);
+
+/** Each list shows its top items only, so the results fit on one screen. */
+const MAX_PANEL_ITEMS = 3;
 
 function headline(won: boolean, timedOut: boolean) {
   if (won) return 'Finn is safe!';
@@ -124,7 +137,7 @@ export function ResultsScreen({
         }
 
         tl.addLabel('details', 'rank+=0.6')
-          .from('[data-r="stat"]', { y: 16, autoAlpha: 0, stagger: MOTION.stagger }, 'details')
+          .from('[data-r="stats"]', { y: 16, autoAlpha: 0 }, 'details')
           .from('[data-r="panel"]', { y: 20, autoAlpha: 0, stagger: 0.1 }, 'details+=0.2')
           .from('[data-r="actions"]', { y: 16, autoAlpha: 0 }, '>-0.1');
       }, rootRef.current);
@@ -171,7 +184,7 @@ export function ResultsScreen({
 
       <div className={styles.head}>
         <span className={styles.finn} data-r="finn">
-          <FinnMascot size={112} mood={won ? 'happy' : 'worried'} />
+          <FinnMascot size={72} mood={won ? 'happy' : 'worried'} />
         </span>
         <h1 id="results-title" className={styles.title} data-r="title">
           {headline(won, stats.timeouts > 0)}
@@ -194,7 +207,7 @@ export function ResultsScreen({
           <span className={styles.badgeWrap}>
             <Celebration celebrate={won} />
             <span className={styles.badge} data-r="badge">
-              <RankBadge grade={rank.grade} size={104} title={`Rank ${rank.grade}`} />
+              <RankBadge grade={rank.grade} size={112} title={`Rank ${rank.grade}`} />
             </span>
           </span>
           <div className={styles.rankText} data-r="rank-text">
@@ -210,22 +223,34 @@ export function ResultsScreen({
         )}
       </div>
 
-      <ul className={styles.stats} aria-label="Round stats">
-        <li className={styles.stat} data-r="stat">
+      <ul className={styles.stats} aria-label="Round stats" data-r="stats">
+        <li className={styles.stat}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <CheckIcon />
+          </span>
           <span className={styles.statValue}>
             {correctCount}/{total}
           </span>
           <span className={styles.statLabel}>Correct calls</span>
         </li>
-        <li className={styles.stat} data-r="stat">
+        <li className={styles.stat}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <TargetIcon />
+          </span>
           <span className={styles.statValue}>{accuracy}%</span>
           <span className={styles.statLabel}>Accuracy</span>
         </li>
-        <li className={styles.stat} data-r="stat">
+        <li className={styles.stat}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <FlameIcon />
+          </span>
           <span className={styles.statValue}>{stats.bestStreak}</span>
           <span className={styles.statLabel}>Best streak</span>
         </li>
-        <li className={styles.stat} data-r="stat">
+        <li className={styles.stat}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <HeartIcon />
+          </span>
           <span className={styles.statValue}>{Math.max(lives, 0)}</span>
           <span className={styles.statLabel}>Lives left</span>
         </li>
@@ -235,9 +260,14 @@ export function ResultsScreen({
         <div className={styles.panels}>
           {report.strengths.length > 0 && (
             <section className={`${styles.panel} ${styles.good}`} data-r="panel">
-              <h2 className={styles.panelTitle}>What you nailed</h2>
+              <h2 className={styles.panelTitle}>
+                <span className={styles.panelIcon} aria-hidden="true">
+                  <ShieldIcon />
+                </span>
+                What you nailed
+              </h2>
               <ul className={styles.list}>
-                {report.strengths.map((item) => (
+                {report.strengths.slice(0, MAX_PANEL_ITEMS).map((item) => (
                   <li key={item}>
                     <CheckIcon aria-hidden="true" />
                     {item}
@@ -248,9 +278,14 @@ export function ResultsScreen({
           )}
           {report.improvements.length > 0 && (
             <section className={`${styles.panel} ${styles.tips}`} data-r="panel">
-              <h2 className={styles.panelTitle}>Watch for next time</h2>
+              <h2 className={styles.panelTitle}>
+                <span className={styles.panelIcon} aria-hidden="true">
+                  <SparkleIcon />
+                </span>
+                Watch for next time
+              </h2>
               <ul className={styles.list}>
-                {report.improvements.map((item) => (
+                {report.improvements.slice(0, MAX_PANEL_ITEMS).map((item) => (
                   <li key={item}>
                     <SparkleIcon aria-hidden="true" />
                     {item}

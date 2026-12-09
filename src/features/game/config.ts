@@ -48,6 +48,8 @@ export const MOVEMENT = {
 } as const;
 
 export const DECK = {
+  /** Emails per round. */
+  size: 10,
   /** One of each of these phishing types is always in the deck. */
   requiredPhishing: [
     'credential-harvest',
@@ -55,9 +57,11 @@ export const DECK = {
     'invoice-fraud',
     'malicious-attachment',
   ] satisfies EmailCategory[],
-  extraPhishing: 3,
-  legitimate: 3,
+  /** Safe emails per round, picked at random in this range; the rest are phishing. */
+  legitimate: { min: 3, max: 5 },
+  /** Emails remembered from recent rounds and avoided when building the next deck. */
+  recentMemory: 20,
   columns: 5,
 } as const;
 
-export const DECK_SIZE = DECK.requiredPhishing.length + DECK.extraPhishing + DECK.legitimate;
+export const DECK_SIZE = DECK.size;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef } from 'react';
 import type { Vector } from '@/lib/geometry';
 import { EMAIL_POOL } from '../data/emails';
 import { buildDeck, scatterEmails } from '../logic/deck';
+import { readRecentEmailIds, rememberEmailIds } from './recentEmails';
 import { gameReducer, initialGameState, type GameAction } from '../state/gameReducer';
 import { screenForPhase } from '../state/selectors';
 import type { GameState, RedFlag } from '../types';
@@ -61,7 +62,12 @@ export function useGameController(exitScreen?: ScreenExit): {
 
     return {
       openTutorial: () => send({ type: 'OPEN_TUTORIAL' }),
-      start: () => send({ type: 'START', emails: scatterEmails(buildDeck(EMAIL_POOL)) }),
+      start: () => {
+        // Prefer emails the player hasn't seen in the last couple of rounds.
+        const deck = buildDeck(EMAIL_POOL, Math.random, readRecentEmailIds());
+        rememberEmailIds(deck.map((email) => email.id));
+        send({ type: 'START', emails: scatterEmails(deck) });
+      },
       goHome: () => send({ type: 'GO_HOME' }),
       // Ticks never animate an exit: a timeout jumps straight to the results reveal.
       tick: (dt, direction) => dispatch({ type: 'TICK', dt, direction, random: Math.random }),

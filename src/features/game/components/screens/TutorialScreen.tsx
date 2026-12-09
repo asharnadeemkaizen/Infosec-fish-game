@@ -1,10 +1,21 @@
-import { useRef, useState } from 'react';
-import { ArrowRightIcon, CheckIcon, HomeIcon, PlayIcon } from '@/components/icons';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ClockIcon,
+  FishIcon,
+  FlameIcon,
+  HomeIcon,
+  MailIcon,
+  PlayIcon,
+  SearchIcon,
+  SkipIcon,
+} from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { useScreenEnter } from '@/hooks/useScreenEnter';
 import { classNames } from '@/lib/classNames';
 import { gsap, MOTION, useGSAP, withMotion } from '@/lib/motion';
-import { TUTORIAL_STEPS } from '../../data/tutorial';
+import { TUTORIAL_STEPS, type TutorialTopic } from '../../data/tutorial';
 import { FinnMascot } from '../art';
 import styles from './TutorialScreen.module.css';
 
@@ -13,32 +24,42 @@ interface TutorialScreenProps {
   onHome: () => void;
 }
 
-/** Finn's briefing: the rules arrive one chat bubble at a time. */
+const TOPIC_ICONS: Readonly<Record<TutorialTopic, ReactNode>> = {
+  meet: <FishIcon />,
+  play: <MailIcon />,
+  inspect: <SearchIcon />,
+  rules: <ClockIcon />,
+  streak: <FlameIcon />,
+  ready: <PlayIcon />,
+};
+
+const TOTAL = TUTORIAL_STEPS.length;
+
+/**
+ * Finn's briefing: one step card at a time inside a single, non-scrolling screen.
+ * Next/Back stay pinned at the bottom; arrow keys also move between steps.
+ */
 export function TutorialScreen({ onFinish, onHome }: TutorialScreenProps) {
   const rootRef = useRef<HTMLElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const directionRef = useRef(1);
   const [step, setStep] = useState(0);
-  const isLastStep = step === TUTORIAL_STEPS.length - 1;
+
+  const current = TUTORIAL_STEPS[step] ?? TUTORIAL_STEPS[0]!;
+  const isFirst = step === 0;
+  const isLast = step === TOTAL - 1;
 
   useScreenEnter(rootRef);
 
-  // Each new bubble pops in after the player's "Got it" reply.
+  // Slide the new card in from the side the player is moving towards.
   useGSAP(
     () => {
-      if (step === 0) return;
       withMotion(() => {
-        gsap
-          .timeline()
-          .from(`[data-reply="${step - 1}"]`, {
-            x: 24,
-            autoAlpha: 0,
-            duration: MOTION.base,
-            ease: MOTION.ease.pop,
-          })
-          .from(
-            `[data-step="${step}"]`,
-            { y: 16, scale: 0.96, autoAlpha: 0, duration: MOTION.slow, ease: MOTION.ease.pop },
-            '+=0.05',
-          );
+        gsap.fromTo(
+          '[data-card]',
+          { x: 48 * directionRef.current, autoAlpha: 0 },
+          { x: 0, autoAlpha: 1, duration: MOTION.slow, ease: MOTION.ease.out },
+        );
         gsap.fromTo(
           `[data-dot="${step}"]`,
           { scale: 1.8 },
@@ -46,72 +67,151 @@ export function TutorialScreen({ onFinish, onHome }: TutorialScreenProps) {
         );
       }, rootRef.current);
     },
-    { scope: rootRef, dependencies: [step] },
+    { scope: rootRef, dependencies: [step], revertOnUpdate: true },
   );
+
+  const goNext = () => {
+    if (isLast) {
+      onFinish();
+      return;
+    }
+    directionRef.current = 1;
+    setStep(step + 1);
+  };
+
+  const goBack = () => {
+    if (isFirst) return;
+    directionRef.current = -1;
+    setStep(step - 1);
+    // Back disappears on the first step, so keep keyboard focus on a live control.
+    if (step - 1 === 0) nextRef.current?.focus({ preventScroll: true });
+  };
+
+  // Arrow keys page through the briefing (the last step still needs a deliberate click/Enter).
+  const onArrow = useEffectEvent((key: string) => {
+    if (key === 'ArrowRight' && !isLast) goNext();
+    if (key === 'ArrowLeft') goBack();
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      onArrow(event.key);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <section ref={rootRef} className={styles.tutorial} aria-labelledby="tutorial-title">
       <header className={styles.header} data-enter="">
         <Button variant="ghost" icon={<HomeIcon />} onClick={onHome}>
-          Title screen
+          <span className={styles.hideSmall}>Title screen</span>
+          <span className="sr-only">Back to the title screen</span>
         </Button>
-        <ol className={styles.dots} aria-label={`Step ${step + 1} of ${TUTORIAL_STEPS.length}`}>
-          {TUTORIAL_STEPS.map((message, index) => (
-            <li
-              key={message}
-              data-dot={index}
-              className={classNames(styles.dot, index <= step && styles.dotDone)}
-            />
-          ))}
-        </ol>
-      </header>
 
-      <div className={styles.intro} data-enter="">
-        <span className={styles.finn}>
-          <FinnMascot size={88} />
-        </span>
-        <div>
+        <div className={styles.progress}>
           <h1 id="tutorial-title" className={styles.title}>
             Briefing with Finn
           </h1>
-          <p className={styles.subtitle}>Everything you need in under a minute.</p>
+          <ol className={styles.dots} aria-label={`Step ${step + 1} of ${TOTAL}`}>
+            {TUTORIAL_STEPS.map((item, index) => (
+              <li
+                key={item.topic}
+                data-dot={index}
+                className={classNames(
+                  styles.dot,
+                  index < step && styles.dotDone,
+                  index === step && styles.dotCurrent,
+                )}
+              />
+            ))}
+          </ol>
         </div>
-      </div>
 
-      <ol className={styles.chat} aria-live="polite" data-enter="">
-        {TUTORIAL_STEPS.slice(0, step + 1).map((message, index) => (
-          <li key={message} className={styles.turn}>
-            <div className={styles.bubble} data-step={index}>
-              <span className={styles.avatar} aria-hidden="true">
-                <FinnMascot size={36} />
+        <Button variant="ghost" icon={<SkipIcon />} onClick={onFinish}>
+          Skip
+        </Button>
+      </header>
+
+      <div className={styles.stage}>
+        <article
+          key={step}
+          className={styles.card}
+          data-card=""
+          aria-live="polite"
+          aria-labelledby="tutorial-step-title"
+        >
+          <div className={styles.finn} aria-hidden="true">
+            <span className={`${styles.finnArt} animate-bob`}>
+              <FinnMascot size={132} />
+            </span>
+          </div>
+
+          <div className={styles.bubble}>
+            <p className={styles.stepCount}>
+              Step {step + 1} of {TOTAL}
+            </p>
+            <h2 id="tutorial-step-title" className={styles.stepTitle}>
+              <span className={styles.topicIcon} aria-hidden="true">
+                {TOPIC_ICONS[current.topic]}
               </span>
-              <p>{message}</p>
-            </div>
-            {index < step && (
-              <div className={styles.reply} data-reply={index}>
-                <CheckIcon aria-hidden="true" /> Got it
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
+              {current.title}
+            </h2>
+            <p className={styles.text}>{current.text}</p>
 
-      <div className={styles.actions} data-enter="">
-        {isLastStep ? (
-          <Button size="lg" grow icon={<PlayIcon />} onClick={onFinish}>
-            Let’s swim!
-          </Button>
-        ) : (
-          <>
-            <Button size="lg" grow icon={<ArrowRightIcon />} onClick={() => setStep(step + 1)}>
-              Got it
-            </Button>
-            <Button variant="ghost" onClick={onFinish}>
-              Skip briefing
-            </Button>
-          </>
-        )}
+            {current.keys && (
+              <ul className={styles.keys}>
+                {current.keys.map((row) => (
+                  <li key={row.label}>
+                    <span className={styles.keyGroup}>
+                      {row.keys.map((key) => (
+                        <kbd key={key}>{key}</kbd>
+                      ))}
+                    </span>
+                    {row.label}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {current.stats && (
+              <ul className={styles.stats}>
+                {current.stats.map((stat) => (
+                  <li key={stat.label}>
+                    <span className={styles.statValue}>{stat.value}</span>
+                    <span className={styles.statLabel}>{stat.label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </article>
       </div>
+
+      <footer className={styles.footer} data-enter="">
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={<ArrowLeftIcon />}
+          className={classNames(styles.back, isFirst && styles.backHidden)}
+          onClick={goBack}
+          disabled={isFirst}
+          aria-hidden={isFirst || undefined}
+          tabIndex={isFirst ? -1 : undefined}
+        >
+          Back
+        </Button>
+        <Button
+          ref={nextRef}
+          size="lg"
+          icon={isLast ? <PlayIcon /> : <ArrowRightIcon />}
+          className={styles.next}
+          onClick={goNext}
+        >
+          {isLast ? 'Let’s swim!' : 'Next'}
+        </Button>
+      </footer>
     </section>
   );
 }
